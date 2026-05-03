@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip --version)",
+      "Bash(python examples/00_getting_started/run.py)",
+      "Read(//c/Users/24734/OneDrive/**)",
+      "Bash(python examples/01_cli_single_document/run.py --file \"D:\\\\Desktop\\\\智能优化算法课程设计  智能体\\\\多仓库带时间窗多车辆取送货问题的PSO优化\\\\2019 Optimisation of the multi-depots pick-up and delivery problems with time windows and multi-vehicles using PSO algorithm.pdf\")",
+      "Bash(pip install *)",
+      "Bash(git init *)",
+      "Bash(git config *)"
+    ]
+  }
+}

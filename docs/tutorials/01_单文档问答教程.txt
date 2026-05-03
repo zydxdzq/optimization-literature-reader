@@ -1,0 +1,66 @@
+﻿单文档问答教程（详细版）
+
+【适用场景】
+1) 先验证某一篇文档的问答质量。
+2) 想熟悉参数组合与输出格式。
+
+【前置条件】
+1) 依赖已安装：`pip install -r requirements.txt`
+2) `.env` 已配置 API
+3) 文档路径可访问
+
+【最小命令】
+python main.py --files "E:\Desktop\data\sample.pdf" --question "请总结文档主旨"
+
+【参数拆解】
+1) 问题来源：
+   - `--question "..."`：单题
+   - `--question-file "..."`：整文件单题
+   - `--questions "..." "..."`：多题
+   - `--questions-file "..."`：按行多题
+2) 行为参数：
+   - `--question-mode sequential|parallel`
+   - `--web-search`
+   - `--strictness 0-1`
+3) 输出参数：
+   - `--output "C:\result\single_answer.md"`
+4) 会话参数：
+   - `--session-id your_session_id`
+
+【预期输出】
+终端示例：
+[普通文档问答] 启动，任务总数: 1
+[普通文档问答] 开始处理 #1 sample.pdf | 完成 0/1 | 正在处理 #1 | 未处理 0
+[普通文档问答] 完成处理 #1 sample.pdf | 完成 1/1 | 正在处理 无 | 未处理 0
+已输出到: conversation_history.md
+处理完成: 1/1
+
+输出文件示例片段：
+## 文件 #1/1：sample.pdf
+- **处理状态**: 成功
+
+### 问题 1
+**提问**: 请总结文档主旨
+**回答**:
+...
+
+【常见错误】
+1) `问题输入错误：...`
+2) `文件不存在: ...`
+3) `未找到 API Key`
+4) `API 请求失败（HTTP ... / 404）`
+
+【排错步骤】
+1) 问题输入报错：检查 `--question-file` 与 `--questions-file` 是否用反。
+2) 文件报错：使用绝对路径并确认扩展名。
+3) API 报错：先跑 `examples/00_getting_started/run.py` 验证密钥读取。
+4) 超时问题：在 `.env` 增大 `LLM_TIMEOUT`。
+
+【成功判定标准】
+1) 命令返回码为 0。
+2) 终端出现 `已输出到: ...`。
+3) 输出文件中可看到运行信息与至少一个问答小节。
+
+【继续学习】
+1) 02_多文档批量问答教程.txt
+2) 06_交互模式教程.txt

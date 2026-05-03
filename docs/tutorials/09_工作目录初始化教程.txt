@@ -1,0 +1,100 @@
+工作目录初始化教程（独立目录实战）
+
+【适用场景】
+1) 你想把某个任务的配置、问题文件、运行脚本放到独立目录。
+2) 你希望“同一套命令可重复执行”，避免每次手工拼参数。
+3) 你是第一次接触项目，想先跑通最小闭环。
+
+【前置条件】
+1) 项目根目录可访问（能执行 `python main.py ...`）。
+2) 目标路径有写入权限（建议先用桌面目录）。
+3) 已准备 API Key（后续写入 `.env`）。
+
+【最小命令】
+python main.py --init-workspace "E:\Desktop\my_workspace"
+
+【参数拆解】
+1) `--init-workspace`：目标工作目录路径。
+2) 初始化策略：
+   - 已存在文件不覆盖
+   - 仅补齐缺失文件
+3) 默认会生成/补齐：
+   - `.env`
+   - `questions.txt`
+   - `run.py`
+   - `README.md`
+   - `requirements.txt`
+
+【预期输出】
+终端示例（关键片段）：
+工作目录初始化完成: E:\Desktop\my_workspace
+.env: E:\Desktop\my_workspace\.env
+questions: E:\Desktop\my_workspace\questions.txt
+run.py: E:\Desktop\my_workspace\run.py
+README.md: E:\Desktop\my_workspace\README.md
+requirements.txt: E:\Desktop\my_workspace\requirements.txt
+已创建文件: 5
+已跳过文件: 0
+下一步建议：
+1) cd "E:\Desktop\my_workspace"
+2) 编辑 .env，至少填写 LLM_API_KEY
+3) pip install -r requirements.txt
+4) python run.py
+
+【输出文件示例片段】
+目录结构示例：
+E:\Desktop\my_workspace
+├─ .env
+├─ questions.txt
+├─ run.py
+├─ README.md
+└─ requirements.txt
+
+【新手闭环步骤（推荐直接照做）】
+1) 初始化目录：
+   python main.py --init-workspace "E:\Desktop\my_workspace"
+2) 进入目录：
+   cd /d "E:\Desktop\my_workspace"
+3) 编辑 `.env`，至少填：
+   - LLM_API_KEY
+   - LLM_API_URL（默认已填）
+   - LLM_MODEL（默认已填）
+4) 安装依赖：
+   pip install -r requirements.txt
+5) 准备 PDF：
+   - 默认目录是 `E:\Desktop\pdf_data`
+   - 若你不想用默认目录，运行时手动指定 `--pdf-dir`
+6) 运行：
+   python run.py
+
+【默认行为说明（很重要）】
+1) `python run.py` 不传参数时，默认尝试：
+   - `--pdf-dir E:\Desktop\pdf_data`
+   - `--questions-file questions.txt`
+2) 若 `questions.txt` 不存在但 `question.txt` 存在，会自动改用：
+   - `--question-file question.txt`
+3) 若默认 `--pdf-dir` 目录不存在，`run.py` 会先提示并退出。
+
+【常见错误】
+1) `初始化失败：--init-workspace 目标目录不能为空`
+2) `初始化失败：--init-workspace 指向的是文件，不是目录`
+3) `提示：--pdf-dir 指定目录不存在`
+4) `未找到 API Key`
+5) `问题文件中没有有效问题`
+
+【排错步骤】
+1) 路径错误：把目标目录改成你有权限的位置，例如 `E:\Desktop\my_workspace`。
+2) PDF 目录错误：先创建 `E:\Desktop\pdf_data` 并放入 PDF，或运行时显式传 `--pdf-dir`。
+3) API Key 错误：在当前工作目录 `.env` 中填写 `LLM_API_KEY`，再重试。
+4) 问题文件错误：确保 `questions.txt` 至少有一行非空文本。
+5) 运行位置错误：先 `cd` 到工作目录再执行 `python run.py`。
+
+【成功判定标准】
+1) 初始化后目录中存在 5 个基础文件。
+2) 执行 `python run.py` 后终端出现 `已输出到: ...`。
+3) 输出文件（默认 `conversation_history.md`）中有“运行信息”和“问题/回答”小节。
+
+【继续学习】
+1) examples/09_workspace_init/README.txt
+2) ../quickstart.md
+3) ../configuration.md

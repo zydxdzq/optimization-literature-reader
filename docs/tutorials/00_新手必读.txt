@@ -1,0 +1,57 @@
+﻿新手必读（从零开始）
+
+【适用场景】
+1) 第一次使用本项目。
+2) 对 Python 命令行不熟悉，想先跑通一个最小流程。
+
+【前置条件】
+1) 已安装 Python 3.10+
+2) 能打开终端（PowerShell / CMD）
+3) 有可用的 API 地址、模型名和密钥
+
+【最小命令】
+1) 安装依赖：
+   pip install -r requirements.txt
+2) 验证密钥：
+   python examples/00_getting_started/run.py
+3) 跑首个任务：
+   python examples/01_cli_single_document/run.py --file "E:\Desktop\data\sample.pdf"
+
+【参数拆解】
+1) `--file`：你要处理的文档路径。
+2) 未传问题参数时，示例脚本会默认使用示例目录下的 `questions.txt`。
+3) 如需手动指定单题：
+   --question "请总结文档主旨"
+4) 如需整文件单题：
+   --question-file "E:\Desktop\data\question.txt"
+
+【预期输出】
+1) 密钥验证阶段：
+   - API Key 读取成功
+   - 密钥长度（不会显示密钥原文）
+2) 文档任务阶段：
+   - 启动与进度行
+   - `已输出到: ...`
+   - `处理完成: x/y`
+
+【常见错误】
+1) `python 不是内部或外部命令`
+2) `未找到 API Key`
+3) `文件不存在: ...`
+4) `API 请求失败（404）`
+
+【排错步骤】
+1) Python 问题：重新安装并勾选 Add Python to PATH。
+2) API Key 问题：检查 `.env` 是否填写 `LLM_API_KEY` 或 `LLM_API_KEY_FILE`。
+3) 路径问题：把路径放进双引号，确认文件真实存在。
+4) 404 问题：检查 `LLM_API_URL` 是否指向 chat-completions 接口。
+
+【成功判定标准】
+1) 能稳定执行 `examples/00_getting_started/run.py`。
+2) 能成功生成 `conversation_history.md`（或你指定的输出文件）。
+3) 输出文件中能看到“运行信息”和至少一个“问题/回答”小节。
+
+【继续学习】
+1) 01_单文档问答教程.txt
+2) 03_PDF文件夹批量问答教程.txt
+3) ../configuration.md

@@ -1,0 +1,55 @@
+﻿跨文档 / 无文档统一问答教程（aggregate 模式）
+
+【适用场景】
+1) 对一组文档做“统一结论”而非逐文档回答。
+2) 不提供文档时，把它当作通用问答入口。
+
+【前置条件】
+1) 已配置 API。
+2) 已准备问题参数或问题文件。
+
+【最小命令】
+1) 跨文档：
+   python main.py --aggregate --files "E:\Desktop\data\a.pdf" "E:\Desktop\data\b.docx" --questions-file "E:\Desktop\data\questions.txt"
+2) 无文档：
+   python main.py --aggregate --question "介绍你自己"
+
+【参数拆解】
+1) 文档输入：`--files` / `--folder`（可选，不传即无文档）。
+2) 问题输入：四类来源可混合。
+3) 执行参数：`--question-mode`、`--web-search`、`--strictness`。
+4) 输出参数：`--output`。
+
+【预期输出】
+终端示例：
+已输出到: conversation_history.md
+参考文档数量: 2
+回答问题数量: 3
+
+输出文件示例片段：
+## 跨文档/无文档统一问答结果
+- **参考文档数量**: 2
+- **上下文是否截断**: 否
+
+### 问题 1
+**回答**:
+...
+
+【常见错误】
+1) 误以为 aggregate 必须有文档。
+2) 问题文件为空或编码异常。
+3) 文档过多导致上下文截断。
+
+【排错步骤】
+1) 无文档场景直接使用 `--aggregate --question ...`。
+2) 问题文件改为 UTF-8 编码，并保证至少一条有效问题。
+3) 若看到“上下文已截断”，在 `.env` 调整 `AGGREGATE_CONTEXT_CHARS`。
+
+【成功判定标准】
+1) 终端输出参考文档数量与回答问题数量。
+2) 输出文件中存在“跨文档/无文档统一问答结果”标题。
+3) 每个问题都有独立小节与回答文本。
+
+【继续学习】
+1) 07_API模块直接调用教程.txt
+2) ../api_usage.md
