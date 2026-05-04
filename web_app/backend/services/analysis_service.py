@@ -1,132 +1,135 @@
 """Document analysis service with prompt-based structured output."""
 
 import json
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from datetime import datetime
 
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.documents import DocumentReader
 from services.dynamic_llm import DynamicLLMClient
 
 
-# Analysis prompt template based on prompt/阅读文献-单文献.md
-RESEARCH_PAPER_PROMPT = """你是一位精通运筹学、调度理论与优化算法的资深研究员。请对以下研究论文进行深度解析。
+# Prompt manager instance for loading templates
+_prompt_manager = None
+
+def get_prompt_manager_instance():
+    """Get or create prompt manager instance."""
+    global _prompt_manager
+    if _prompt_manager is None:
+        from prompts import PromptManager
+        prompts_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "prompts")
+        _prompt_manager = PromptManager(prompts_dir)
+    return _prompt_manager
+
+
+def build_dynamic_prompt(document_content: str, analysis_types: List[str], paper_type: str = "research") -> str:
+    """
+    根据选择的分析维度动态构建Prompt
+
+    Args:
+        document_content: 文档内容
+        analysis_types: 要分析的维度列表
+        paper_type: 论文类型 (research/review)
+
+    Returns:
+        动态生成的Prompt字符串
+    """
+
+    # 确定基础模块（默认必须包含）
+    base_modules = ["basic_info"]
+
+    # 如果没有指定分析类型，使用默认全部分析
+    prompt_manager = get_prompt_manager_instance()
+    if not analysis_types or len(analysis_types) == 0:
+        selected_modules = prompt_manager.get_default_modules(paper_type)
+    else:
+        # 将前端的analysis_types映射到模块
+        type_mapping = {
+            # 基础信息类
+            "basic_info": "basic_info",
+            "citation": "basic_info",
+            "abstract_translation": "abstract_translation",
+            "innovations": "innovations",
+            "core_summary": "core_summary",
+            # 核心分析类
+            "problem_definition": "problem_definition",
+            "mathematical_model": "mathematical_model",
+            "methodology": "methodology",
+            "experiments": "experiments",
+            "critical_evaluation": "critical_evaluation",
+            # 综述论文
+            "review_scope": "review_scope",
+            "classification": "classification",
+            "trends": "trends",
+            "critical_evaluation_review": "critical_evaluation_review"
+        }
+
+        selected_modules = []
+        for t in analysis_types:
+            mapped = type_mapping.get(t)
+            if mapped and mapped not in selected_modules:
+                selected_modules.append(mapped)
+
+        # 确保至少包含basic_info
+        if "basic_info" not in selected_modules:
+            selected_modules.insert(0, "basic_info")
+
+    # 构建JSON模板
+    prompt_manager = get_prompt_manager_instance()
+    json_parts = []
+    for module_key in selected_modules:
+        template = prompt_manager.get_module_template(module_key, use_custom=True)
+        if template:
+            json_parts.append(template)
+
+    json_template = "{\n" + ",\n".join(json_parts) + "\n}"
+
+    # 构建完整Prompt
+    prompt = f"""你是一位精通运筹学、调度理论与优化算法的资深研究员。请对以下研究论文进行深度解析。
 
 ## 文献内容
-{document_content}
+{document_content[:12000]}
 
 ## 任务要求
 
 请按以下JSON格式输出分析结果（确保输出是有效的JSON）：
 
-{{
-  "basic_info": {{
-    "paper_type": "research",
-    "citation_format": "GB/T 7714-2015格式引用",
-    "title": "论文标题",
-    "authors": ["作者1", "作者2"],
-    "year": 2023,
-    "venue": "期刊或会议名称"
-  }},
-  "abstract_translation": "中文翻译的完整摘要",
-  "innovations": [
-    "创新点1：具体描述",
-    "创新点2：具体描述"
-  ],
-  "core_summary": "一句话核心总结：本文研究了[具体问题]，提出了[具体方法]，通过[实验验证]证明了[效果]",
-  "problem_definition": {{
-    "problem_type": "研究的问题类型",
-    "characteristics": ["特点1", "特点2"],
-    "constraints": ["约束1", "约束2"],
-    "decision_variables": ["变量1", "变量2"],
-    "objectives": ["目标1", "目标2"],
-    "model": "构建的模型名称和描述"
-  }},
-  "methodology": {{
-    "algorithm_name": "算法全称（英文缩写）",
-    "category": "精确算法/启发式/元启发式/机器学习/混合方法",
-    "core_innovation": "核心技术创新点",
-    "technical_details": {{
-      "encoding": "编码方案（如适用）",
-      "operators": "算子设计（如适用）",
-      "selection": "选择策略（如适用）",
-      "constraint_handling": "约束处理策略"
-    }},
-    "workflow": "算法主要步骤描述"
-  }},
-  "experiments": {{
-    "benchmarks": "使用的基准算例",
-    "comparison_methods": ["对比方法1", "对比方法2"],
-    "metrics": ["评估指标1", "评估指标2"],
-    "sensitivity_analysis": "灵敏度分析内容",
-    "conclusions": "核心实验结论"
-  }},
-  "critical_evaluation": {{
-    "theoretical_contribution": "理论贡献",
-    "limitations": ["局限1", "局限2"],
-    "scalability": "可扩展性分析"
-  }}
-}}
+{json_template}
+
+## 深度提取指导
+
+1. **问题定义模块**：不要只说"VRP问题"，要具体说明是什么变种（如MDVRPTW、PDPTW等），列出至少3-5个具体约束条件
+
+2. **数学模型模块**：尽可能提取完整的数学表达式，包括：
+   - 目标函数的数学公式（用LaTeX格式或清晰文本表示）
+   - 每个约束的数学表达和文字解释
+   - 变量的定义域
+
+3. **方法论模块**：
+   - 如果是元启发式算法，详细描述编码方案、初始化策略、邻域结构、参数设置
+   - 如果是精确算法，描述分支定界策略、松弛方法、剪枝规则
+   - 说明算法的时间复杂度和空间复杂度（如果有提及）
+
+4. **实验模块**：
+   - 列出具体的算例名称（如Solomon数据集、Taillard数据集等）
+   - 提取数值结果（如gap百分比、计算时间、解的质量等）
+   - 说明统计检验方法（如t-test、ANOVA等）
 
 ## 重要规则
 1. 所有信息必须严格从原文提取，不得编造
 2. 术语首次出现时提供英文全称和中文翻译
-3. 若信息缺失，填写"未提及"或"无法识别"
-4. 保持客观，批判性评价基于原文证据"""
+3. **优先原则**：
+   - 如果原文有明确信息，必须详细提取
+   - 如果原文有多个相关描述，全部列出
+   - 只有当原文确实没有相关信息时，才填写"未提及"
+4. 保持客观，批判性评价基于原文证据
+5. 只输出JSON格式，不要输出其他说明文字"""
 
-
-REVIEW_PAPER_PROMPT = """你是一位精通运筹学、调度理论与优化算法的资深研究员。请对以下综述论文进行深度解析。
-
-## 文献内容
-{document_content}
-
-## 任务要求
-
-请按以下JSON格式输出分析结果（确保输出是有效的JSON）：
-
-{{
-  "basic_info": {{
-    "paper_type": "review",
-    "citation_format": "GB/T 7714-2015格式引用",
-    "title": "论文标题",
-    "authors": ["作者1", "作者2"],
-    "year": 2023,
-    "venue": "期刊或会议名称"
-  }},
-  "abstract_translation": "中文翻译的完整摘要",
-  "scope": {{
-    "time_span": "涵盖的时间跨度",
-    "covered_areas": ["涵盖领域1", "涵盖领域2"],
-    "sources": "文献来源与筛选标准",
-    "purpose": "综述目的"
-  }},
-  "classification": {{
-    "dimensions": ["分类维度1", "分类维度2"],
-    "summary": "各类别主要内容总结"
-  }},
-  "key_findings": [
-    "主要发现1",
-    "主要发现2"
-  ],
-  "trends": [
-    "发展趋势1",
-    "发展趋势2"
-  ],
-  "critical_evaluation": {{
-    "depth_breadth": "综述深度与广度评价",
-    "organization": "组织逻辑评价",
-    "value": "价值与不足"
-  }},
-  "core_summary": "一句话核心总结"
-}}
-
-## 重要规则
-1. 所有信息必须严格从原文提取，不得编造
-2. 若信息缺失，填写"未提及"或"无法识别"
-3. 保持客观，评价基于原文呈现的内容"""
+    return prompt
 
 
 class AnalysisService:
@@ -136,12 +139,13 @@ class AnalysisService:
         self.llm_client = DynamicLLMClient(db)
         self.document_reader = DocumentReader()
 
-    def analyze_document(self, file_path: str) -> Dict[str, Any]:
+    def analyze_document(self, file_path: str, analysis_types: Optional[List[str]] = None) -> Dict[str, Any]:
         """
         Analyze a document and return structured analysis.
 
         Args:
             file_path: Path to the document file
+            analysis_types: List of analysis dimensions to include (optional)
 
         Returns:
             Dictionary containing analysis results
@@ -163,15 +167,11 @@ class AnalysisService:
                 "error_message": "文档内容过少，可能是扫描件或图片PDF"
             }
 
-        # First, determine paper type
+        # Determine paper type
         paper_type = self._determine_paper_type(content)
 
-        # Select appropriate prompt
-        if paper_type == "review":
-            prompt = REVIEW_PAPER_PROMPT.format(document_content=content[:8000])
-        else:
-            # Default to research paper analysis
-            prompt = RESEARCH_PAPER_PROMPT.format(document_content=content[:8000])
+        # Build dynamic prompt based on selected analysis types
+        prompt = build_dynamic_prompt(content[:8000], analysis_types or [], paper_type)
 
         # Call LLM for analysis
         messages = [
@@ -182,8 +182,8 @@ class AnalysisService:
         try:
             response = self.llm_client.chat_completion(
                 messages=messages,
-                temperature=0.3,
-                max_tokens=4000
+                temperature=0.2,
+                max_tokens=6000
             )
 
             if "error" in response:
@@ -194,47 +194,48 @@ class AnalysisService:
 
             # Extract and parse result
             answer = self.llm_client._extract_answer_text(response)
+
+            try:
+                # Try to parse as JSON
+                # Sometimes LLM wraps JSON in markdown code blocks
+                if "```json" in answer:
+                    answer = answer.split("```json")[1].split("```")[0]
+                elif "```" in answer:
+                    answer = answer.split("```")[1].split("```")[0]
+
+                analysis_result = json.loads(answer.strip())
+
+                # Add filename to basic_info
+                if "basic_info" in analysis_result:
+                    analysis_result["basic_info"]["filename"] = os.path.basename(file_path)
+                    analysis_result["basic_info"]["paper_type"] = paper_type
+
+                return {
+                    "status": "completed",
+                    "paper_type": paper_type,
+                    "analysis_result": analysis_result
+                }
+
+            except json.JSONDecodeError as e:
+                # If JSON parsing fails, return raw text
+                return {
+                    "status": "completed",
+                    "paper_type": paper_type,
+                    "analysis_result": {
+                        "basic_info": {
+                            "filename": os.path.basename(file_path),
+                            "paper_type": paper_type,
+                            "citation_format": "未识别"
+                        },
+                        "raw_analysis": answer,
+                        "parse_error": str(e)
+                    }
+                }
+
         except Exception as e:
             return {
                 "status": "error",
                 "error_message": f"LLM调用失败: {str(e)}"
-            }
-
-        try:
-            # Try to parse as JSON
-            # Sometimes LLM wraps JSON in markdown code blocks
-            if "```json" in answer:
-                answer = answer.split("```json")[1].split("```")[0]
-            elif "```" in answer:
-                answer = answer.split("```")[1].split("```")[0]
-
-            analysis_result = json.loads(answer.strip())
-
-            # Add filename to basic_info
-            if "basic_info" in analysis_result:
-                analysis_result["basic_info"]["filename"] = os.path.basename(file_path)
-                analysis_result["basic_info"]["paper_type"] = paper_type
-
-            return {
-                "status": "completed",
-                "paper_type": paper_type,
-                "analysis_result": analysis_result
-            }
-
-        except json.JSONDecodeError as e:
-            # If JSON parsing fails, return raw text
-            return {
-                "status": "completed",
-                "paper_type": paper_type,
-                "analysis_result": {
-                    "basic_info": {
-                        "filename": os.path.basename(file_path),
-                        "paper_type": paper_type,
-                        "citation_format": "未识别"
-                    },
-                    "raw_analysis": answer,
-                    "parse_error": str(e)
-                }
             }
 
     def _determine_paper_type(self, content: str) -> str:

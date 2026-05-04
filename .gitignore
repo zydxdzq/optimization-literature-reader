@@ -83,3 +83,6 @@ htmlcov/
 tmp/
 temp/
 *.tmp
+
+# Custom prompts (user data)
+web_app/backend/prompts/custom_prompts.json

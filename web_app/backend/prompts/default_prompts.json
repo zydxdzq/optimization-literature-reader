@@ -1,0 +1,99 @@
+{
+  "version": "1.0.0",
+  "description": "默认文献分析提示词模板，与阅读文献-单文献.md保持一致",
+  "modules": {
+    "basic_info": {
+      "key": "basic_info",
+      "name": "文献基本信息",
+      "category": "基础信息",
+      "description": "提取论文标题、作者、年份、期刊等基本信息",
+      "template": "  \"basic_info\": {\n    \"paper_type\": \"research\",\n    \"filename\": \"上传时的文件名\",\n    \"citation_format\": \"GB/T 7714-2015格式完整引用，期刊论文：作者. 标题[J]. 期刊名, 年份, 卷(期): 起止页码. 会议论文：作者. 标题[C]. 会议名, 年份, 起止页码. 缺失字段标注\\\"未知\\\"，严禁编造\",\n    \"title\": \"论文标题\",\n    \"authors\": [\"作者1\", \"作者2\"],\n    \"year\": 2023,\n    \"venue\": \"期刊或会议名称\"\n  }"
+    },
+    "abstract_translation": {
+      "key": "abstract_translation",
+      "name": "摘要翻译",
+      "category": "基础信息",
+      "description": "翻译论文摘要为中文",
+      "template": "  \"abstract_translation\": \"原文摘要的完整、忠实中文翻译，翻译需通顺专业，确保关键术语准确性，严禁自行概括或删减\""
+    },
+    "innovations": {
+      "key": "innovations",
+      "name": "创新点与贡献",
+      "category": "基础信息",
+      "description": "提取论文主要创新点和理论/实践贡献",
+      "template": "  \"innovations\": [\n    \"创新点1：用1-3个要点清晰具体列出，必须从原文提炼。例如：提出了基于强化学习的自适应大邻域搜索算法（ALNS），创新性地设计了基于Q-learning的破坏算子选择策略\",\n    \"创新点2：具体描述技术改进，不要说\\\"提出了一种新算法\\\"这类泛泛而谈的话\"\n  ]"
+    },
+    "core_summary": {
+      "key": "core_summary",
+      "name": "一句话核心总结",
+      "category": "基础信息",
+      "description": "用一句话概括论文核心内容",
+      "template": "  \"core_summary\": \"一句话核心总结：本文研究了[具体问题]，提出了[具体方法/模型/算法]，并通过[实验验证方式]证明了该方法在[关键指标]上优于[对比方法]，实现了[具体效果]。严禁使用模糊或模板化表述\""
+    },
+    "problem_definition": {
+      "key": "problem_definition",
+      "name": "核心问题定义",
+      "category": "核心分析",
+      "description": "详细描述研究场景、问题类型、约束条件、决策变量和优化目标",
+      "template": "  \"problem_definition\": {\n    \"scene_description\": \"详细描述研究场景：实际应用领域、背景动机、具体业务场景（如物流配送、生产调度等），不少于50字\",\n    \"problem_type\": \"明确具体问题类型并给出英文缩写，如：带准备时间的分布式置换流水车间调度问题（DPFSP-SDST）、多车辆多仓库带时间窗取送货问题（m-MDPDPTW）\",\n    \"differences_from_standard\": \"与经典/标准问题的具体差异：列出2-3个关键差异点，说明问题变体的特殊性\",\n    \"characteristics\": [\"特点1：动态/静态、确定性/随机性、单工厂/多工厂、有无释放时间等\", \"特点2：其他关键特征\", \"特点3：其他关键特征\"],\n    \"assumptions\": [\"假设1：具体假设条件，如机器永不出故障\", \"假设2：如处理时间为确定性已知等\"],\n    \"constraints\": [\"约束1：关键约束的具体数学或逻辑描述，如工序顺序约束、机器能力约束\", \"约束2：等待时间约束、资源约束\", \"约束3：逻辑约束、时间窗约束等\", \"约束4：其他重要约束\"],\n    \"decision_variables\": [\"变量1：变量的具体含义、类型（连续/整数/0-1）、取值范围\", \"变量2：自变量/中间变量的区分\", \"变量3：其他决策变量\"],\n    \"objectives\": [\"目标1：目标函数的具体数学表达或详细描述，如最小化最大完工时间（makespan）\", \"目标2：多目标时的次要目标，如同时优化总拖期和总能耗，采用加权和法求解，说明目标间权衡关系\"],\n    \"model_type\": \"构建的模型类型：如混合整数线性规划模型（MILP）、约束规划模型（CP）、马尔可夫决策过程（MDP）等，说明核心要素\"\n  }"
+    },
+    "mathematical_model": {
+      "key": "mathematical_model",
+      "name": "数学模型",
+      "category": "核心分析",
+      "description": "提取数学模型的变量定义、目标函数和约束条件",
+      "template": "  \"mathematical_model\": {\n    \"model_type\": \"模型类型（MILP/CP/MDP/DP等），说明选择该模型的原因\",\n    \"variable_definitions\": \"所有决策变量的详细定义：符号、含义、取值范围、类型（连续/整数/0-1），用列表形式呈现。例如：x_ij ∈ {0,1}：若车辆从节点i行驶到节点j则为1，否则为0\",\n    \"objective_function\": \"目标函数的完整数学表达式，包括min/max、目标项的具体构成、权重设置等，尽可能用LaTeX格式或清晰的数学符号表示\",\n    \"constraints_standardized\": \"所有约束条件的标准化数学表达：按顺序列出每个约束的数学公式、含义解释、对应的实际业务限制。例如：(1) 流量守恒约束：Σx_ij = Σx_ji, ∀i∈N，确保每个节点的入流等于出流\"\n  }"
+    },
+    "methodology": {
+      "key": "methodology",
+      "name": "方法论与算法细节",
+      "category": "核心分析",
+      "description": "详细描述算法名称、类别、创新点、技术细节和流程",
+      "template": "  \"methodology\": {\n    \"algorithm_name\": \"算法完整英文名称及缩写，如：分支定界法（Branch and Bound, B&B）、遗传算法（Genetic Algorithm, GA）、三个协同的双重深度Q网络（Three Coordinated Double Deep Q-Networks）\",\n    \"category\": \"算法大类及子类别：精确算法/构造启发式/元启发式/超启发式/机器学习/混合方法等\",\n    \"core_innovation\": \"核心创新点：用1-2句话概括区别于传统方法的关键技术，必须具体。例如：创新点在于构造了利用分布式置换流水车间特定结构的基于问题的破坏算子和结合NEH思想的修复算子\",\n    \"technical_details\": {\n      \"encoding\": \"【若为进化算法】编码/解码方案：解的结构、维度、每个维度的含义、取值范围、解码时采用的规则（如最早可用机规则）\",\n      \"operators\": \"算子设计：交叉、变异、邻域搜索等算子的名称、操作方式、参数设置、选择原因。邻域搜索需描述邻域结构定义\",\n      \"selection\": \"选择策略：如何从候选解中选择、选择概率计算（如轮盘赌、锦标赛选择）、精英保留机制\",\n      \"constraint_handling\": \"约束处理策略：罚函数/修复算子/可行域映射，非法解修正机制是否完善，如何处理边界约束\",\n      \"state_space\": \"【若为强化学习】状态空间设计：如机器的当前负载、下一道工序的处理时间等状态变量\",\n      \"action_space\": \"【若为强化学习】动作空间设计：如选择下一个待处理的作业等动作定义\",\n      \"reward_function\": \"【若为强化学习】奖励函数设计：即时奖励和延迟奖励的定义方式\",\n      \"solver\": \"【若为精确求解】求解器：如Gurobi、CPLEX及其参数设置，分支定界策略、松弛方法、剪枝规则\",\n      \"heuristic_rule\": \"【若为启发式】启发式规则：如ATC（Apparent Tardiness Cost）规则，或构造/改进的具体步骤\"\n    },\n    \"workflow\": \"算法流程：按步骤1、2、3...详细描述算法的执行逻辑，包括初始化、迭代过程、终止条件、输出结果。可用清晰的文字或伪代码形式描述\",\n    \"complexity\": \"算法复杂度：时间复杂度和空间复杂度（如果有提及）\"\n  }"
+    },
+    "experiments": {
+      "key": "experiments",
+      "name": "实验设计与结果分析",
+      "category": "核心分析",
+      "description": "提取实验使用的数据集、对比方法、评估指标和结论",
+      "template": "  \"experiments\": {\n    \"benchmarks\": \"基准算例：具体数据集来源、名称、实例数量及规模范围。如：Taillard基准算例，包含从20×5到500×20的120个实例；Solomon VRPTW数据集等\",\n    \"comparison_methods\": [\"对比方法1：基线算法名称，参数是否经过调优\", \"对比方法2：对比方法的公平性设置说明\", \"对比方法3：其他对比算法及简要说明\"],\n    \"metrics\": [\"指标1：评估指标名称及计算公式，如相对百分比偏差（RPD）= (算法解-最优解)/最优解×100%\", \"指标2：超体积指标（Hypervolume, HV）\", \"指标3：逆世代距离（Inverted Generational Distance, IGD）\", \"指标4：运行时间（CPU time）及计算环境说明\"],\n    \"sensitivity_analysis\": \"灵敏度分析：除基线算法外，与其他优化方案、策略或算法组件的比较，测试了哪些参数、参数取值范围、对结果的影响趋势、最优参数组合\",\n    \"conclusions\": \"核心结论：该算法在何种场景下表现最优，有何局限性，需有数据支撑。如：在大型算例上，所提算法相较于对比方法平均RPD降低了5%，计算时间减少30%\"\n  }"
+    },
+    "critical_evaluation": {
+      "key": "critical_evaluation",
+      "name": "批判性评价",
+      "category": "核心分析",
+      "description": "评价论文的理论贡献、局限性和可扩展性",
+      "template": "  \"critical_evaluation\": {\n    \"theoretical_contribution\": \"理论贡献：对调度理论或优化方法的推进。如：首次将XX方法应用于XX问题，并证明了其优越性；提出了新的下界计算方法等\",\n    \"limitations\": [\"局限1：未被验证的假设、计算成本过高、参数敏感度未讨论等，需具体指出\", \"局限2：实验设计的不足之处，如算例规模有限、对比方法不够全面等\", \"局限3：算法本身的限制，如仅适用于特定问题结构等\"],\n    \"scalability\": \"可扩展性：该方法是否有潜力应用于其他调度变体或工业场景。如：该方法可扩展至考虑机器故障的鲁棒调度问题；可应用于动态调度环境等\"\n  }"
+    },
+    "review_scope": {
+      "key": "scope",
+      "name": "综述范围与目的",
+      "category": "综述特有",
+      "description": "描述综述论文的时间跨度、涵盖领域和目的",
+      "template": "  \"scope\": {\n    \"time_span\": \"涵盖的时间跨度：如近十年、2000-2020年等\",\n    \"covered_areas\": [\"涵盖领域1：综述了哪些调度问题类型\", \"涵盖领域2：如流水车间、作业车间、资源约束项目调度等\"],\n    \"sources\": \"文献来源与筛选标准：是否说明了文献检索数据库、关键词、筛选规则等\",\n    \"purpose\": \"综述目的：作者撰写本文的主要目的，如梳理研究脉络、识别研究空白、提出未来方向等\"\n  }"
+    },
+    "classification": {
+      "key": "classification",
+      "name": "分类与框架",
+      "category": "综述特有",
+      "description": "描述综述论文的分类维度和各类别主要内容",
+      "template": "  \"classification\": {\n    \"dimensions\": [\"分类维度1：作者按照何种维度对文献进行分类，如算法类型、问题特征、应用领域等\", \"分类维度2：其他分类维度\"],\n    \"summary\": \"分类内容总结：简要概述每个类别下的主要研究成果、代表性方法、优缺点等\"\n  }"
+    },
+    "trends": {
+      "key": "trends",
+      "name": "观点与趋势",
+      "category": "综述特有",
+      "description": "提取综述论文的核心发现和发展趋势",
+      "template": "  \"trends\": [\n    \"主要发现：综述得出的主要结论，如当前主流方法、性能对比、尚未解决的问题等\",\n    \"发展趋势：对未来研究方向的预测或建议\"\n  ]"
+    },
+    "critical_evaluation_review": {
+      "key": "critical_evaluation_review",
+      "name": "综述批判性评价",
+      "category": "综述特有",
+      "description": "评价综述论文的深度、广度和组织逻辑",
+      "template": "  \"critical_evaluation_review\": {\n    \"depth_breadth\": \"综述深度与广度：是否覆盖全面，是否存在重要遗漏\",\n    \"organization\": \"组织逻辑：结构是否清晰，分类是否合理\",\n    \"value_limitations\": \"价值与不足：对读者的参考价值，以及综述本身可能存在的偏见或局限性\"\n  }"
+    }
+  },
+  "default_research_modules": ["basic_info", "abstract_translation", "innovations", "core_summary", "problem_definition", "mathematical_model", "methodology", "experiments", "critical_evaluation"],
+  "default_review_modules": ["basic_info", "abstract_translation", "review_scope", "classification", "trends", "critical_evaluation_review", "core_summary"]
+}

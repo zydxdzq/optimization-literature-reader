@@ -12,14 +12,26 @@ st.set_page_config(
     layout="wide"
 )
 
+# Hide Streamlit menu
+st.markdown("""<style>
+#MainMenu {visibility: hidden;}
+header {visibility: hidden;}
+.stDeployButton {display: none;}
+</style>""", unsafe_allow_html=True)
+
+
 st.title("⚙️ 大模型配置管理")
-st.markdown("配置和管理你的AI模型API，支持多种提供商")
+st.markdown("配置和管理你的AI模型API")
 
 # Initialize session state
 if "show_create_form" not in st.session_state:
     st.session_state.show_create_form = False
 if "editing_config" not in st.session_state:
     st.session_state.editing_config = None
+if "show_edit_form" not in st.session_state:
+    st.session_state.show_edit_form = False
+if "edit_config_id" not in st.session_state:
+    st.session_state.edit_config_id = None
 
 # Sidebar - Active Config Info
 st.sidebar.header("当前激活配置")
@@ -48,7 +60,7 @@ except Exception as e:
     st.sidebar.error(f"连接失败: {e}")
 
 # Main content
-tab_list, tab_create, tab_templates = st.tabs(["📋 配置列表", "➕ 新建配置", "📚 提供商模板"])
+tab_list, tab_create = st.tabs(["📋 配置列表", "➕ 新建配置"])
 
 # Tab 1: Configuration List
 with tab_list:
@@ -71,20 +83,8 @@ with tab_list:
 
                             st.write(f"**{status_icon} {config['name']}**{default_icon}")
 
-                            provider_emoji = {
-                                "openai": "🤖",
-                                "claude": "🧠",
-                                "azure": "☁️",
-                                "dashscope": "🎯",
-                                "baidu": "🔍",
-                                "zhipu": "🔮",
-                                "deepseek": "🐋",
-                                "ollama": "🦙",
-                                "custom": "⚙️"
-                            }.get(config['provider'], "⚙️")
-
                             st.caption(
-                                f"{provider_emoji} {config['provider']} | "
+                                f"提供商: {config['provider']} | "
                                 f"模型: {config['model_name']} | "
                                 f"更新: {config['updated_at'][:10]}"
                             )
@@ -96,7 +96,7 @@ with tab_list:
 
                         with col_actions:
                             # Action buttons
-                            btn_col1, btn_col2, btn_col3 = st.columns(3)
+                            btn_col1, btn_col2, btn_col3, btn_col4 = st.columns(4)
 
                             with btn_col1:
                                 if not config['is_active']:
@@ -114,6 +114,12 @@ with tab_list:
                                     st.button("已激活", disabled=True, use_container_width=True)
 
                             with btn_col2:
+                                if st.button("编辑", key=f"edit_{config['id']}", use_container_width=True):
+                                    st.session_state.show_edit_form = True
+                                    st.session_state.edit_config_id = config['id']
+                                    st.rerun()
+
+                            with btn_col3:
                                 if st.button("测试", key=f"test_{config['id']}", use_container_width=True):
                                     with st.spinner("测试中..."):
                                         try:
@@ -129,7 +135,7 @@ with tab_list:
                                         except Exception as e:
                                             st.error(f"错误: {e}")
 
-                            with btn_col3:
+                            with btn_col4:
                                 if st.button("删除", key=f"delete_{config['id']}", use_container_width=True):
                                     try:
                                         r = requests.delete(f"{API_URL}/api/llm-configs/{config['id']}")
@@ -152,19 +158,143 @@ with tab_list:
         st.error(f"连接服务器失败: {e}")
         st.info("请确保后端服务已启动")
 
+    # Edit Configuration Dialog
+    if st.session_state.show_edit_form and st.session_state.edit_config_id:
+        st.divider()
+        st.subheader("✏️ 编辑配置")
+
+        # Fetch config details
+        try:
+            response = requests.get(f"{API_URL}/api/llm-configs/{st.session_state.edit_config_id}", timeout=5)
+            if response.status_code == 200:
+                config = response.json()
+
+                with st.form("edit_config_form"):
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        edit_name = st.text_input(
+                            "配置名称 *",
+                            value=config['name'],
+                            placeholder="例如：我的OpenAI配置"
+                        )
+
+                        edit_provider = st.text_input(
+                            "提供商 *",
+                            value=config['provider'],
+                            placeholder="例如：openai、claude、azure等"
+                        )
+
+                        edit_api_url = st.text_input(
+                            "API地址 *",
+                            value=config['api_url'],
+                            placeholder="https://api.openai.com/v1/chat/completions"
+                        )
+
+                        edit_api_key = st.text_input(
+                            "API密钥 (留空保持不变)",
+                            type="password",
+                            placeholder="输入新密钥或留空保持原密钥"
+                        )
+
+                    with col2:
+                        edit_model_name = st.text_input(
+                            "模型名称 *",
+                            value=config['model_name'],
+                            placeholder="gpt-4、claude-3-sonnet等"
+                        )
+
+                        # Advanced settings
+                        with st.expander("高级设置"):
+                            edit_temperature = st.slider(
+                                "Temperature",
+                                min_value=0.0,
+                                max_value=2.0,
+                                value=float(config.get('temperature', 0.3)),
+                                step=0.1
+                            )
+
+                            edit_max_tokens = st.number_input(
+                                "Max Tokens",
+                                min_value=1,
+                                max_value=8192,
+                                value=int(config.get('max_tokens', 4096)),
+                                step=100
+                            )
+
+                            edit_timeout = st.number_input(
+                                "超时时间(秒)",
+                                min_value=1,
+                                max_value=300,
+                                value=int(config.get('timeout', 60)),
+                                step=10
+                            )
+
+                            edit_description = st.text_area(
+                                "备注",
+                                value=config.get('description', ''),
+                                placeholder="可选：添加配置说明",
+                                height=80
+                            )
+
+                    # Options
+                    col_opt1, col_opt2 = st.columns(2)
+                    with col_opt1:
+                        edit_set_default = st.checkbox("设为默认配置", value=config.get('is_default', False))
+
+                    # Submit buttons
+                    col_submit1, col_submit2 = st.columns(2)
+                    with col_submit1:
+                        if st.form_submit_button("💾 保存修改", use_container_width=True, type="primary"):
+                            if not edit_name or not edit_api_url or not edit_model_name or not edit_provider:
+                                st.error("请填写所有必填字段（带*号）")
+                            else:
+                                update_data = {
+                                    "name": edit_name,
+                                    "provider": edit_provider,
+                                    "api_url": edit_api_url,
+                                    "model_name": edit_model_name,
+                                    "temperature": edit_temperature,
+                                    "max_tokens": edit_max_tokens,
+                                    "timeout": edit_timeout,
+                                    "description": edit_description,
+                                    "is_default": edit_set_default
+                                }
+                                # Only include api_key if provided
+                                if edit_api_key:
+                                    update_data["api_key"] = edit_api_key
+
+                                try:
+                                    response = requests.put(
+                                        f"{API_URL}/api/llm-configs/{st.session_state.edit_config_id}",
+                                        json=update_data,
+                                        timeout=10
+                                    )
+
+                                    if response.status_code == 200:
+                                        st.success("✅ 配置更新成功！")
+                                        st.session_state.show_edit_form = False
+                                        st.session_state.edit_config_id = None
+                                        st.rerun()
+                                    else:
+                                        st.error(f"更新失败: {response.text}")
+
+                                except Exception as e:
+                                    st.error(f"请求失败: {e}")
+
+                    with col_submit2:
+                        if st.form_submit_button("❌ 取消", use_container_width=True):
+                            st.session_state.show_edit_form = False
+                            st.session_state.edit_config_id = None
+                            st.rerun()
+            else:
+                st.error("获取配置信息失败")
+        except Exception as e:
+            st.error(f"加载配置失败: {e}")
+
 # Tab 2: Create New Configuration
 with tab_create:
     st.subheader("创建新的模型配置")
-
-    # Load provider templates
-    try:
-        response = requests.get(f"{API_URL}/api/llm-configs/providers", timeout=5)
-        if response.status_code == 200:
-            templates = response.json()
-        else:
-            templates = {}
-    except:
-        templates = {}
 
     with st.form("create_config_form"):
         col1, col2 = st.columns(2)
@@ -172,31 +302,25 @@ with tab_create:
         with col1:
             # Basic info
             config_name = st.text_input(
-                "配置名称",
-                placeholder="例如：OpenAI-GPT4",
+                "配置名称 *",
+                placeholder="例如：我的OpenAI配置",
                 help="给这个配置起个名字，方便识别"
             )
 
-            provider = st.selectbox(
-                "提供商",
-                options=list(templates.keys()) if templates else ["openai", "claude", "custom"],
-                format_func=lambda x: templates.get(x, {}).get("name", x) if templates else x,
-                help="选择你的API提供商"
+            provider = st.text_input(
+                "提供商 *",
+                placeholder="例如：openai、claude、azure等",
+                help="输入模型提供商名称"
             )
 
-            # Auto-fill template values if provider selected
-            template = templates.get(provider, {}) if templates else {}
-            default_url = template.get("api_url", "")
-
             api_url = st.text_input(
-                "API地址",
-                value=default_url,
+                "API地址 *",
                 placeholder="https://api.openai.com/v1/chat/completions",
                 help="API的基础URL"
             )
 
             api_key = st.text_input(
-                "API密钥",
+                "API密钥 *",
                 type="password",
                 placeholder="sk-...",
                 help="你的API Key，会被安全存储"
@@ -204,20 +328,11 @@ with tab_create:
 
         with col2:
             # Model settings
-            model_options = template.get("model_options", []) if templates else []
-
-            if model_options:
-                model_name = st.selectbox(
-                    "模型名称",
-                    options=model_options,
-                    help="选择要使用的模型"
-                )
-            else:
-                model_name = st.text_input(
-                    "模型名称",
-                    placeholder="gpt-4",
-                    help="输入模型名称"
-                )
+            model_name = st.text_input(
+                "模型名称 *",
+                placeholder="gpt-4、claude-3-sonnet等",
+                help="输入要使用的模型名称"
+            )
 
             # Advanced settings
             with st.expander("高级设置"):
@@ -265,8 +380,8 @@ with tab_create:
         submitted = st.form_submit_button("💾 保存配置", use_container_width=True, type="primary")
 
         if submitted:
-            if not config_name or not api_key or not api_url or not model_name:
-                st.error("请填写所有必填字段")
+            if not config_name or not api_key or not api_url or not model_name or not provider:
+                st.error("请填写所有必填字段（带*号）")
             else:
                 config_data = {
                     "name": config_name,
@@ -312,51 +427,6 @@ with tab_create:
 
                 except Exception as e:
                     st.error(f"请求失败: {e}")
-
-# Tab 3: Provider Templates
-with tab_templates:
-    st.subheader("支持的提供商模板")
-
-    try:
-        response = requests.get(f"{API_URL}/api/llm-configs/providers", timeout=5)
-        if response.status_code == 200:
-            templates = response.json()
-
-            for provider_key, template in templates.items():
-                with st.expander(f"{template.get('name', provider_key)}"):
-                    st.write(f"**Provider ID**: `{provider_key}`")
-                    st.write(f"**默认API地址**: {template.get('api_url', 'N/A')}")
-
-                    models = template.get('model_options', [])
-                    if models:
-                        st.write("**支持模型**:")
-                        for model in models:
-                            st.write(f"- {model}")
-        else:
-            st.error("获取模板失败")
-    except Exception as e:
-        st.error(f"连接失败: {e}")
-
-    st.divider()
-
-    st.markdown("""
-    ### 获取API密钥
-
-    - **OpenAI**: https://platform.openai.com/api-keys
-    - **Claude (Anthropic)**: https://console.anthropic.com/
-    - **Azure OpenAI**: https://azure.microsoft.com/zh-cn/services/cognitive-services/openai-service/
-    - **阿里通义千问**: https://dashscope.aliyun.com/
-    - **百度文心一言**: https://cloud.baidu.com/product/wenxinworkshop
-    - **智谱AI**: https://open.bigmodel.cn/
-    - **DeepSeek**: https://platform.deepseek.com/
-    - **Ollama (本地)**: https://ollama.ai/
-
-    ### 安全提示
-
-    - API密钥仅存储在本地数据库中
-    - 不会在日志或网络请求中泄露
-    - 建议定期更换API密钥
-    """)
 
 # Quick tips
 st.divider()

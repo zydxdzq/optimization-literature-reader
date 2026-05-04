@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from models.database import init_db
-from api import documents, analysis, llm_config
+from api import documents, analysis, llm_config, prompts
 
 # Initialize database
 init_db()
@@ -36,6 +36,7 @@ app.add_middleware(
 app.include_router(documents.router)
 app.include_router(analysis.router)
 app.include_router(llm_config.router)
+app.include_router(prompts.router)
 
 # Static files for exports
 os.makedirs("data/exports", exist_ok=True)
@@ -53,7 +54,8 @@ async def root():
             "documents": "/api/documents",
             "analysis": "/api/analysis",
             "chat": "/api/analysis/chat",
-            "llm_configs": "/api/llm-configs"
+            "llm_configs": "/api/llm-configs",
+            "prompts": "/api/prompts"
         }
     }
 

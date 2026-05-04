@@ -12,6 +12,13 @@ st.set_page_config(
     layout="wide"
 )
 
+# Hide Streamlit menu
+st.markdown("""<style>
+#MainMenu {visibility: hidden;}
+header {visibility: hidden;}
+.stDeployButton {display: none;}
+</style>""", unsafe_allow_html=True)
+
 st.title("📚 文献库")
 st.markdown("上传、管理和预览你的学术文献")
 

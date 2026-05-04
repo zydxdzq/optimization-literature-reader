@@ -60,7 +60,10 @@ async def analyze_single_document(
         # Perform analysis with database session
         from services.analysis_service import AnalysisService
         service = AnalysisService(db)
-        result = service.analyze_document(document.file_path)
+        result = service.analyze_document(
+            document.file_path,
+            analysis_types=request.analysis_types
+        )
 
         # Update analysis record
         analysis.status = result.get("status", "error")

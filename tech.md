@@ -64,6 +64,7 @@
 | DocumentReader | 多格式文档解析 | PyPDF2, python-docx, pandas |
 | DynamicLLMClient | 多模型统一调用 | OpenAI兼容API, 配置动态加载 |
 | AnalysisService | 文献深度分析 | Prompt Engineering, JSON结构化输出 |
+| PromptManager | 提示词模板管理 | JSON配置, 默认/自定义分离 |
 | PPTGenerator | 演示文稿生成 | python-pptx, 模板引擎 |
 
 ---
@@ -243,6 +244,34 @@ POST /api/llm-configs/{config_id}/test
 
 # 激活配置
 POST /api/llm-configs/{config_id}/activate
+```
+
+### 3.4 提示词管理 API
+
+```http
+# 获取所有提示词模块
+GET /api/prompts/modules
+
+# 获取单个模块详情
+GET /api/prompts/modules/{module_key}?compare=true
+
+# 按分类获取模块
+GET /api/prompts/categories/{category_name}
+
+# 保存自定义提示词
+PUT /api/prompts/modules/{module_key}
+Content-Type: application/json
+Body: {
+    "template": "新的JSON模板",
+    "name": "可选新名称",
+    "description": "可选新描述"
+}
+
+# 重置为默认
+DELETE /api/prompts/modules/{module_key}
+
+# 获取统计摘要
+GET /api/prompts/summary
 ```
 
 ---
@@ -468,13 +497,77 @@ print(f"Response: {json.dumps(response, indent=2)}")
 2. 在 `DynamicLLMClient` 中添加对应的调用方法
 3. 更新前端配置页面
 
-### 8.2 添加新的分析维度
+### 8.2 添加新的分析维度 (新方式)
 
-1. 修改 `RESEARCH_PAPER_PROMPT` 模板
-2. 更新 `AnalysisResult` Schema
-3. 修改前端展示组件
+1. 在 `prompts/default_prompts.json` 中添加新模块
+2. 定义 `key`, `name`, `category`, `description`, `template`
+3. 更新 `default_research_modules` 或 `default_review_modules`
+4. 前端会自动显示新模块
 
 ---
 
-**最后更新**: 2024-05-03  
+## 九、提示词管理系统
+
+### 9.1 架构设计
+
+```
+prompts/
+├── default_prompts.json     # 默认模板 (只读)
+├── custom_prompts.json      # 用户自定义 (可修改)
+└── __init__.py              # PromptManager
+```
+
+### 9.2 PromptManager API
+
+| 方法 | 说明 |
+|------|------|
+| `get_all_modules()` | 获取所有模块 |
+| `get_module(key)` | 获取单个模块 |
+| `get_module_template(key)` | 获取模板字符串 |
+| `save_custom_prompt(key, template)` | 保存自定义 |
+| `reset_custom_prompt(key)` | 重置为默认 |
+
+### 9.3 模块结构
+
+```json
+{
+  "key": "module_name",
+  "name": "显示名称",
+  "category": "基础信息/核心分析/综述特有",
+  "description": "功能描述",
+  "template": "JSON模板字符串"
+}
+```
+
+### 9.4 动态Prompt生成
+
+```python
+def build_dynamic_prompt(document_content, analysis_types, paper_type):
+    # 1. 根据 paper_type 选择默认模块
+    # 2. 根据 analysis_types 过滤模块
+    # 3. 从 PromptManager 获取模板
+    # 4. 拼接成完整 Prompt
+```
+
+---
+
+## 十、配置管理
+
+### 10.1 LLM配置
+
+支持任意OpenAI兼容API：
+- 提供商自定义
+- API地址自定义
+- 模型名称自定义
+- 参数配置 (temperature, max_tokens, timeout)
+
+### 10.2 提示词配置
+
+- 默认提示词: 不可修改，保证一致性
+- 自定义提示词: 用户修改，保存在 `custom_prompts.json`
+- 优先级: 自定义 > 默认
+
+---
+
+**最后更新**: 2026-05-05  
 **维护者**: 王思远

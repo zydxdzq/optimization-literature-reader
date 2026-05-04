@@ -14,6 +14,13 @@ st.set_page_config(
     layout="wide"
 )
 
+# Hide Streamlit menu
+st.markdown("""<style>
+#MainMenu {visibility: hidden;}
+header {visibility: hidden;}
+.stDeployButton {display: none;}
+</style>""", unsafe_allow_html=True)
+
 st.title("📖 单文献精读")
 st.markdown("上传PDF论文，AI自动深度解析研究内容、方法、创新点")
 
@@ -55,14 +62,62 @@ except Exception as e:
 doc = st.session_state.current_document
 
 if doc:
-    col1, col2 = st.columns([1, 2])
+    col1, col2 = st.columns([0.8, 2.2])
 
     with col1:
-        st.subheader("📄 文献信息")
-        st.write(f"**文件名**: {doc['filename']}")
-        st.write(f"**大小**: {doc['file_size'] / 1024:.1f} KB")
-        st.write(f"**上传时间**: {doc['created_at'][:10]}")
-        st.write(f"**状态**: {'✅ 已解析' if doc['status'] == 'completed' else '❌ ' + doc['status']}")
+        st.markdown("**📄 文献**")
+        st.markdown(f"<div style='text-align: justify; font-size: 0.85em; line-height: 1.4;'>{doc['filename']}</div>", unsafe_allow_html=True)
+        st.markdown(f"<small>{doc['file_size'] / 1024:.1f} KB · {doc['created_at'][:10]}</small>", unsafe_allow_html=True)
+        st.markdown(f"<small>{'✅ 已解析' if doc['status'] == 'completed' else '❌ ' + doc['status']}</small>", unsafe_allow_html=True)
+
+        # Analysis dimensions selection
+        st.markdown("**🔧 分析维度**")
+
+        with st.expander("自定义", expanded=True):
+            st.markdown("<small>**基础**</small>", unsafe_allow_html=True)
+            basic_info = st.checkbox("📋 文献信息", value=True, key="basic_info")
+            abstract = st.checkbox("📝 摘要", value=True, key="abstract")
+            innovations = st.checkbox("💡 创新点", value=True, key="innovations")
+            summary = st.checkbox("💬 核心总结", value=True, key="summary")
+
+            st.markdown("<small>**核心**</small>", unsafe_allow_html=True)
+            problem_def = st.checkbox("🎯 问题定义", value=True, key="problem_def")
+            math_model = st.checkbox("📐 数学模型", value=True, key="math_model")
+            methodology = st.checkbox("🔬 方法论", value=True, key="methodology")
+            experiments = st.checkbox("📊 实验", value=True, key="experiments")
+            critical = st.checkbox("⚖️ 批判评价", value=False, key="critical")
+
+            st.markdown("<small>**综述**</small>", unsafe_allow_html=True)
+            review_scope = st.checkbox("📚 综述范围", value=False, key="review_scope")
+            classification = st.checkbox("🗂️ 分类框架", value=False, key="classification")
+            trends = st.checkbox("📈 趋势", value=False, key="trends")
+
+        # Build analysis types list based on selections
+        selected_types = []
+        if basic_info:
+            selected_types.extend(["basic_info", "citation"])
+        if abstract:
+            selected_types.append("abstract_translation")
+        if innovations:
+            selected_types.append("innovations")
+        if summary:
+            selected_types.append("core_summary")
+        if problem_def:
+            selected_types.append("problem_definition")
+        if math_model:
+            selected_types.append("mathematical_model")
+        if methodology:
+            selected_types.append("methodology")
+        if experiments:
+            selected_types.append("experiments")
+        if critical:
+            selected_types.append("critical_evaluation")
+        if review_scope:
+            selected_types.append("review_scope")
+        if classification:
+            selected_types.append("classification")
+        if trends:
+            selected_types.append("trends")
 
         # Analysis button
         st.divider()
@@ -74,7 +129,7 @@ if doc:
                         f"{API_URL}/api/analysis/single/{doc['id']}",
                         json={
                             "document_id": doc['id'],
-                            "analysis_types": ["summary", "methodology", "contributions", "limitations"],
+                            "analysis_types": selected_types if selected_types else ["summary", "methodology", "contributions", "limitations"],
                             "language": "zh"
                         }
                     )
@@ -152,10 +207,19 @@ if doc:
 
                     st.markdown("### 核心问题定义")
 
+                    # 场景描述
+                    scene = problem_def.get("scene_description", "")
+                    if scene:
+                        st.markdown("**研究场景**")
+                        st.info(scene)
+
                     col_a, col_b = st.columns(2)
                     with col_a:
                         st.write("**问题类型**:")
                         st.info(problem_def.get("problem_type", "未提及"))
+
+                        st.write("**与标准问题差异**:")
+                        st.write(problem_def.get("differences_from_standard", "未提及"))
 
                         st.write("**优化目标**:")
                         objectives = problem_def.get("objectives", [])
@@ -165,7 +229,19 @@ if doc:
 
                     with col_b:
                         st.write("**构建的模型**:")
-                        st.info(problem_def.get("model", "未提及"))
+                        st.info(problem_def.get("model_type", "未提及"))
+
+                        characteristics = problem_def.get("characteristics", [])
+                        if characteristics:
+                            st.write("**问题特点**:")
+                            for c in characteristics:
+                                st.write(f"- {c}")
+
+                        assumptions = problem_def.get("assumptions", [])
+                        if assumptions:
+                            st.write("**基本假设**:")
+                            for a in assumptions:
+                                st.write(f"- {a}")
 
                     # Constraints and variables
                     with st.expander("查看约束条件与决策变量"):
@@ -181,22 +257,60 @@ if doc:
                             for v in variables:
                                 st.write(f"- {v}")
 
+                    # 数学模型展示
+                    math_model = result.get("mathematical_model", {})
+                    if math_model:
+                        st.markdown("### 数学模型")
+
+                        model_type = math_model.get("model_type", "")
+                        if model_type:
+                            st.write(f"**模型类型**: {model_type}")
+
+                        var_defs = math_model.get("variable_definitions", "")
+                        if var_defs:
+                            with st.expander("决策变量定义"):
+                                st.write(var_defs)
+
+                        obj_func = math_model.get("objective_function", "")
+                        if obj_func:
+                            with st.expander("目标函数"):
+                                st.write(obj_func)
+
+                        constraints_std = math_model.get("constraints_standardized", "")
+                        if constraints_std:
+                            with st.expander("约束条件标准化表达"):
+                                st.write(constraints_std)
+
                 else:  # Review paper
                     scope = result.get("scope", {})
                     st.markdown("### 综述范围")
                     st.write(f"**时间跨度**: {scope.get('time_span', '未提及')}")
                     st.write(f"**涵盖领域**: {', '.join(scope.get('covered_areas', []))}")
+                    st.write(f"**文献来源**: {scope.get('sources', '未提及')}")
                     st.write(f"**综述目的**: {scope.get('purpose', '未提及')}")
 
                     classification = result.get("classification", {})
                     st.markdown("### 主要分类")
+                    dimensions = classification.get('dimensions', [])
+                    if dimensions:
+                        st.write("**分类维度**:")
+                        for d in dimensions:
+                            st.write(f"- {d}")
                     st.write(classification.get('summary', '未提及'))
 
-                    key_findings = result.get("key_findings", [])
-                    if key_findings:
-                        st.markdown("### 核心发现")
-                        for finding in key_findings:
-                            st.write(f"- {finding}")
+                    trends = result.get("trends", [])
+                    if trends:
+                        st.markdown("### 核心观点与发展趋势")
+                        for trend in trends:
+                            st.write(f"- {trend}")
+
+                    # 综述批判性评价
+                    critical_review = result.get("critical_evaluation_review", {})
+                    if critical_review:
+                        st.markdown("### 批判性评价")
+                        st.write(f"**深度与广度**: {critical_review.get('depth_breadth', '未提及')}")
+                        st.write(f"**组织逻辑**: {critical_review.get('organization', '未提及')}")
+                        st.write(f"**价值与不足**: {critical_review.get('value_limitations', '未提及')}")
 
             with tabs[2]:
                 if paper_type == "research":
@@ -223,15 +337,60 @@ if doc:
                     tech_details = methodology.get("technical_details", {})
                     if tech_details:
                         with st.expander("技术细节"):
-                            for key, value in tech_details.items():
-                                if value:
-                                    st.write(f"**{key}**: {value}")
+                            # 编码方案
+                            encoding = tech_details.get("encoding", "")
+                            if encoding:
+                                st.write(f"**编码/解码方案**: {encoding}")
+
+                            # 算子设计
+                            operators = tech_details.get("operators", "")
+                            if operators:
+                                st.write(f"**算子设计**: {operators}")
+
+                            # 选择策略
+                            selection = tech_details.get("selection", "")
+                            if selection:
+                                st.write(f"**选择策略**: {selection}")
+
+                            # 约束处理
+                            constraint_handling = tech_details.get("constraint_handling", "")
+                            if constraint_handling:
+                                st.write(f"**约束处理**: {constraint_handling}")
+
+                            # 强化学习相关
+                            state_space = tech_details.get("state_space", "")
+                            if state_space:
+                                st.write(f"**状态空间**: {state_space}")
+
+                            action_space = tech_details.get("action_space", "")
+                            if action_space:
+                                st.write(f"**动作空间**: {action_space}")
+
+                            reward_function = tech_details.get("reward_function", "")
+                            if reward_function:
+                                st.write(f"**奖励函数**: {reward_function}")
+
+                            # 精确求解相关
+                            solver = tech_details.get("solver", "")
+                            if solver:
+                                st.write(f"**求解器设置**: {solver}")
+
+                            # 启发式相关
+                            heuristic_rule = tech_details.get("heuristic_rule", "")
+                            if heuristic_rule:
+                                st.write(f"**启发式规则**: {heuristic_rule}")
 
                     # Workflow
                     workflow = methodology.get("workflow", "")
                     if workflow:
                         st.markdown("### 算法流程")
                         st.write(workflow)
+
+                    # Complexity
+                    complexity = methodology.get("complexity", "")
+                    if complexity:
+                        st.markdown("### 算法复杂度")
+                        st.write(complexity)
 
                 else:
                     trends = result.get("trends", [])
@@ -246,34 +405,40 @@ if doc:
 
                     st.markdown("### 实验设计")
 
+                    # 基准算例
+                    benchmarks = experiments.get("benchmarks", "")
+                    if benchmarks:
+                        st.markdown("**基准算例**")
+                        st.info(benchmarks)
+
                     col_e, col_f = st.columns(2)
                     with col_e:
-                        st.write("**基准算例**:")
-                        st.info(experiments.get("benchmarks", "未提及"))
+                        # Comparison methods
+                        comparison = experiments.get("comparison_methods", [])
+                        if comparison:
+                            st.write("**对比方法**:")
+                            for method in comparison:
+                                st.write(f"- {method}")
 
                     with col_f:
-                        st.write("**核心结论**:")
-                        st.info(experiments.get("conclusions", "未提及"))
-
-                    # Comparison methods
-                    comparison = experiments.get("comparison_methods", [])
-                    if comparison:
-                        st.markdown("### 对比方法")
-                        for method in comparison:
-                            st.write(f"- {method}")
-
-                    # Metrics
-                    metrics = experiments.get("metrics", [])
-                    if metrics:
-                        st.markdown("### 评估指标")
-                        for metric in metrics:
-                            st.write(f"- {metric}")
+                        # Metrics
+                        metrics = experiments.get("metrics", [])
+                        if metrics:
+                            st.write("**评估指标**:")
+                            for metric in metrics:
+                                st.write(f"- {metric}")
 
                     # Sensitivity analysis
                     sensitivity = experiments.get("sensitivity_analysis", "")
                     if sensitivity:
                         with st.expander("灵敏度分析"):
                             st.write(sensitivity)
+
+                    # Core conclusions
+                    conclusions = experiments.get("conclusions", "")
+                    if conclusions:
+                        st.markdown("### 核心结论")
+                        st.success(conclusions)
 
                 # Critical evaluation
                 critical = result.get("critical_evaluation", {})
@@ -283,6 +448,10 @@ if doc:
                     contribution = critical.get("theoretical_contribution", "")
                     if contribution:
                         st.write(f"**理论贡献**: {contribution}")
+
+                    scalability = critical.get("scalability", "")
+                    if scalability:
+                        st.write(f"**可扩展性**: {scalability}")
 
                     limitations = critical.get("limitations", [])
                     if limitations:
